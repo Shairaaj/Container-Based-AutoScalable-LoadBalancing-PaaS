@@ -1,0 +1,21 @@
+﻿# Container-Based-PaaS-with-Dynamic-Auto-Scaling-and-Load-Balancing
+                 WINDOWS
+        ┌─────────────────────┐
+        │       VS Code       │
+        │   Editor + Terminal │
+        └──────────┬──────────┘
+                   │
+              WSL Extension
+                   │
+                   ▼
+        ┌─────────────────────┐
+        │       Ubuntu        │
+        │                     │
+        │  MiniPaaS project   │
+        │         │           │
+        │       Docker        │
+        │         │           │
+        │    ┌────┼────┐      │
+        │    │    │    │      │
+        │   App Nginx ...     │
+        └─────────────────────┘
