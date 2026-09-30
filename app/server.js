@@ -1,7 +1,14 @@
 const express = require("express");
 const os = require("os");
+const client = require("prom-client");
 
 const app = express();
+
+const register = new client.Registry();
+
+client.collectDefaultMetrics({
+    register: register
+});
 
 const PORT = 3000;
 const INSTANCE_ID = process.env.INSTANCE_ID || "unknown";
@@ -20,6 +27,11 @@ app.get("/health", (req, res) => {
         status: "healthy",
         instance: INSTANCE_ID
     });
+});
+
+app.get("/metrics", async (req, res) => {
+    res.set("Content-Type", register.contentType);
+    res.end(await register.metrics());
 });
 
 app.listen(PORT, "0.0.0.0", () => {
