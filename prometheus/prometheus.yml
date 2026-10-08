@@ -1,0 +1,16 @@
+global:
+  scrape_interval: 5s
+
+scrape_configs:
+
+  - job_name: "minipaas-app"
+    metrics_path: /metrics
+    static_configs:
+      - targets:
+          - minipaas-app-1:3000
+
+  - job_name: "cadvisor"
+    metrics_path: /metrics
+    static_configs:
+      - targets:
+          - minipaas-cadvisor:8080

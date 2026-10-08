@@ -34,6 +34,25 @@ app.get("/metrics", async (req, res) => {
     res.end(await register.metrics());
 });
 
+app.get("/cpu-test", (req, res) => {
+    const duration = Math.min(
+        parseInt(req.query.ms) || 5000,
+        10000
+    );
+
+    const start = Date.now();
+
+    while (Date.now() - start < duration) {
+        // Busy wait to simulate CPU load
+    }
+
+    res.json({
+        message: "CPU test completed",
+        duration: duration,
+        instance: INSTANCE_ID
+    });
+});
+
 app.listen(PORT, "0.0.0.0", () => {
     console.log(`Server running on port ${PORT}`);
 });

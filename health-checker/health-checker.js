@@ -1,37 +1,99 @@
-const http = require("http");
+const Docker = require("dockerode");
 
-const APP_HOST = "minipaas-app-1";
-const APP_PORT = 3000;
+const docker = new Docker({
+    socketPath: "/var/run/docker.sock"
+});
 
-function checkHealth() {
-    const url = `http://${APP_HOST}:${APP_PORT}/health`;
+const NETWORK = "minipaas-network";
+const CHECK_INTERVAL = 5000;
 
-    fetch(url)
-        .then(async (response) => {
-            const data = await response.json();
+async function checkContainer(containerInfo) {
 
-            if (response.ok) {
-                console.log(
-                    `[HEALTHY] ${APP_HOST}:${APP_PORT}`,
-                    data
-                );
-            } else {
-                console.log(
-                    `[UNHEALTHY] ${APP_HOST}:${APP_PORT}`,
-                    data
-                );
-            }
-        })
-        .catch((error) => {
+    const containerName =
+        containerInfo.Names[0].replace("/", "");
+
+    try {
+
+        const container =
+            docker.getContainer(containerInfo.Id);
+
+        const result = await container.inspect();
+
+        const networks =
+            result.NetworkSettings.Networks;
+
+        if (!networks[NETWORK]) {
+            return;
+        }
+
+        const response = await fetch(
+            `http://${containerName}:3000/health`
+        );
+
+        const data = await response.json();
+
+        if (response.ok) {
+
             console.log(
-                `[DOWN] ${APP_HOST}:${APP_PORT}`,
-                error.message
+                `[HEALTHY] ${containerName}`,
+                data
             );
-        });
+
+        } else {
+
+            console.log(
+                `[UNHEALTHY] ${containerName}`,
+                data
+            );
+        }
+
+    } catch (error) {
+
+        console.log(
+            `[DOWN] ${containerName}:`,
+            error.message
+        );
+    }
 }
 
-console.log("MiniPaaS Health Checker started");
+async function checkHealth() {
+
+    try {
+
+        const containers =
+            await docker.listContainers({
+                all: false
+            });
+
+        const apps =
+            containers.filter(container =>
+                container.Names[0].includes("minipaas-app-")
+            );
+
+        console.log(
+            `[HEALTH CHECK] Found ${apps.length} app instance(s)`
+        );
+
+        for (const app of apps) {
+
+            await checkContainer(app);
+
+        }
+
+    } catch (error) {
+
+        console.error(
+            "[HEALTH CHECKER ERROR]",
+            error.message
+        );
+    }
+}
+
+console.log("MiniPaaS Dynamic Health Checker started");
 
 checkHealth();
 
-setInterval(checkHealth, 5000);
+setInterval(
+    checkHealth,
+    CHECK_INTERVAL
+);
